@@ -1,0 +1,757 @@
+<title>Métricas de Saúde da Plataforma</title>
+<div class="viz-root">
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1:      #fcfcfb;
+  --page:           #f9f9f7;
+  --text-primary:   #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted:     #898781;
+  --grid:           #e1e0d9;
+  --axis:           #c3c2b7;
+  --border:         rgba(11,11,11,0.10);
+  --series-1:       #2a78d6;
+  --series-1-fill:  rgba(42,120,214,0.12);
+  --good:           #0ca30c;
+  --critical:       #d03b3b;
+  --warn-bg:        #fff8e8;
+  --warn-border:    #eda100;
+  --btn-bg:         #0b0b0b;
+  --btn-text:       #fcfcfb;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text-primary);
+  background: var(--page);
+  padding: 20px;
+  box-sizing: border-box;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page:           #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --grid:           #2c2c2a;
+    --axis:           #383835;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --series-1-fill:  rgba(57,135,229,0.16);
+    --good:           #0ca30c;
+    --critical:       #e66767;
+    --warn-bg:        #2a2410;
+    --warn-border:    #c98500;
+    --btn-bg:         #ffffff;
+    --btn-text:       #1a1a19;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1:      #1a1a19;
+  --page:           #0d0d0d;
+  --text-primary:   #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted:     #898781;
+  --grid:           #2c2c2a;
+  --axis:           #383835;
+  --border:         rgba(255,255,255,0.10);
+  --series-1:       #3987e5;
+  --series-1-fill:  rgba(57,135,229,0.16);
+  --good:           #0ca30c;
+  --critical:       #e66767;
+  --warn-bg:        #2a2410;
+  --warn-border:    #c98500;
+  --btn-bg:         #ffffff;
+  --btn-text:       #1a1a19;
+}
+
+.viz-root * { box-sizing: border-box; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+.hdr { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.hdr h1 { font-size: 22px; font-weight: 700; margin: 0 0 2px; }
+.hdr p { font-size: 13px; color: var(--text-secondary); margin: 0 0 16px; }
+
+.toolbar { display:flex; gap:8px; flex-wrap:wrap; }
+.btn {
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  border-radius: 7px; padding: 7px 12px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-primary);
+}
+.btn:hover { border-color: var(--series-1); }
+.btn.primary { background: var(--btn-bg); color: var(--btn-text); border-color: transparent; }
+.btn.ghost { background: transparent; }
+
+.callout {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.callout b { color: var(--text-primary); }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.kpi {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.kpi .lbl { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 6px; }
+.kpi .val { font-size: 20px; font-weight: 700; }
+.kpi .delta { font-size: 12px; margin-top: 4px; font-weight: 600; }
+.kpi .delta.good { color: var(--good); }
+.kpi .delta.bad { color: var(--critical); }
+.kpi .delta.neutral { color: var(--text-muted); font-weight: 500; }
+
+section.grp { margin-bottom: 28px; }
+section.grp h2 {
+  font-size: 15px; font-weight: 700; margin: 0 0 4px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--grid);
+}
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 14px 8px;
+  position: relative;
+}
+.card .ct { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom: 6px;}
+.card .ct .t { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.card .ct .v { font-size: 12.5px; color: var(--text-secondary); white-space:nowrap; }
+.chart-box { position: relative; }
+.chart-box svg { display:block; width:100%; height:auto; overflow: visible; }
+.tick { font-size: 9.5px; fill: var(--text-muted); }
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--text-primary);
+  color: var(--surface-1);
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  transform: translate(-50%, -110%);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.08s;
+  z-index: 5;
+}
+.tooltip.show { opacity: 1; }
+
+details.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px 16px;
+  margin-bottom: 20px;
+}
+details.panel summary {
+  cursor: pointer; font-size: 13.5px; font-weight: 700; padding: 12px 0;
+  list-style: none;
+}
+details.panel summary::-webkit-details-marker { display:none; }
+details.panel summary:before { content: "+ "; color: var(--series-1); }
+details.panel[open] summary:before { content: "– "; }
+details.panel .body { padding: 4px 0 16px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 12px;
+  margin-bottom: 10px;
+}
+.form-grid.notes { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.field label { display:block; font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; }
+.field input, .field textarea {
+  width: 100%; font: inherit; font-size: 13px; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--page); color: var(--text-primary);
+}
+.field textarea { resize: vertical; min-height: 36px; }
+.form-actions { display:flex; align-items:center; gap:10px; margin-top: 6px; }
+.saved-msg { font-size: 12px; color: var(--good); opacity: 0; transition: opacity .15s; }
+.saved-msg.show { opacity: 1; }
+
+.notes-list { display:flex; flex-direction:column; gap:10px; margin-top: 14px; }
+.note-card {
+  background: var(--surface-1); border:1px solid var(--border); border-radius:9px;
+  padding: 10px 14px; font-size: 12.5px; line-height: 1.5;
+}
+.note-card .nd { font-weight:700; font-size: 12.5px; margin-bottom: 4px; }
+.note-card .ni { color: var(--text-secondary); }
+.note-card .ni b { color: var(--text-primary); font-weight:600; }
+.empty-note { font-size:12.5px; color:var(--text-muted); font-style: italic; }
+
+.gate {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--page);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.gate-card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 28px 26px; width: 100%; max-width: 320px; text-align: center;
+}
+.gate-card h2 { font-size: 16px; margin: 0 0 4px; }
+.gate-card p { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 16px; }
+.gate-card input {
+  width: 100%; font: inherit; font-size: 14px; padding: 9px 10px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--page); color: var(--text-primary); margin-bottom: 10px;
+  text-align: center;
+}
+.gate-card .btn { width: 100%; padding: 9px; }
+.gate-err { font-size: 12px; color: var(--critical); margin-top: 8px; min-height: 14px; }
+</style>
+
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <h2>Métricas de Saúde da Plataforma</h2>
+    <p>Painel restrito — digite a senha pra acessar</p>
+    <input type="password" id="gatePw" placeholder="Senha">
+    <button class="btn primary" id="gateBtn" style="width:100%">Entrar</button>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</div>
+
+<div class="wrap" id="content" style="display:none">
+  <div class="hdr">
+    <div>
+      <h1>Métricas de Saúde da Plataforma</h1>
+      <p>Evolução semanal · você adiciona 1 linha por semana aqui · dados ficam salvos neste navegador</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="btnExport">⭳ Exportar backup (.json)</button>
+      <button class="btn" id="btnImport">⭱ Importar backup</button>
+      <input type="file" id="fileImport" accept="application/json" style="display:none">
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Sobre a persistência:</b> como você não edita o Notion oficial, os dados que adicionar abaixo ficam salvos só neste navegador (localStorage) — não em banco de dados nenhum. Se limpar o cache, trocar de computador, ou embedar isso dentro do Notion, o histórico pode não aparecer. Use o botão <b>Exportar backup</b> toda vez que adicionar uma semana (leva 2 segundos) pra ter uma cópia de segurança, e <b>Importar</b> pra restaurar/levar pra outro navegador.
+  </div>
+
+  <details class="panel" id="panelAddWeek" open>
+    <summary>Adicionar dados da semana</summary>
+    <div class="body">
+      <div class="field" style="max-width:180px; margin-bottom:12px;">
+        <label>Data (semana)</label>
+        <input type="date" id="f_date">
+      </div>
+
+      <div class="form-grid">
+        <div class="field"><label>Total de sellers na base</label><input type="number" id="f_totalSellers"></div>
+        <div class="field"><label>Novos sellers</label><input type="number" id="f_novosSellers"></div>
+        <div class="field"><label>Completaram cadastro</label><input type="number" id="f_completaram"></div>
+        <div class="field"><label>Sellers ativos (≥ R$ 1.000)</label><input type="number" id="f_ativos"></div>
+        <div class="field"><label>Sellers em churn (&gt;3 dias sem venda)</label><input type="number" id="f_churn"></div>
+        <div class="field"><label>Sellers que nunca venderam</label><input type="number" id="f_nuncaVenderam"></div>
+        <div class="field"><label>Receita total dos sellers (R$)</label><input type="number" step="0.01" id="f_receita"></div>
+        <div class="field"><label>Ticket médio por seller (R$)</label><input type="number" step="0.01" id="f_ticket"></div>
+        <div class="field"><label>LTV médio por seller (R$)</label><input type="number" step="0.01" id="f_ltv"></div>
+        <div class="field"><label>Tempo médio ativo (meses)</label><input type="number" step="0.1" id="f_tempoMedio"></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn primary" id="btnSaveWeek">Salvar semana</button>
+        <span class="saved-msg" id="savedMsgWeek">Salvo ✓ — não esquece de exportar um backup de vez em quando</span>
+      </div>
+    </div>
+  </details>
+
+  <div class="kpi-grid" id="kpiRow"></div>
+
+  <p style="font-size:11.5px; color:var(--text-muted); margin: -6px 0 16px;">○ semana com nota registrada — passe o mouse no ponto do gráfico pra ver o resumo</p>
+
+  <section class="grp">
+    <h2>1. Cadastro e Ativação</h2>
+    <div class="chart-grid" id="grp1"></div>
+  </section>
+
+  <section class="grp">
+    <h2>2. Engajamento e Atividade</h2>
+    <div class="chart-grid" id="grp2"></div>
+  </section>
+
+  <section class="grp">
+    <h2>3. Crescimento e Retenção</h2>
+    <div class="chart-grid" id="grp3"></div>
+  </section>
+
+  <details class="panel" open>
+    <summary>Notas da semana — contexto pra interpretar as métricas</summary>
+    <div class="body">
+      <div class="field" style="max-width:180px; margin-bottom:12px;">
+        <label>Data (semana)</label>
+        <input type="date" id="n_date">
+      </div>
+      <div class="form-grid notes">
+        <div class="field"><label>Teve lançamento de funcionalidade? Qual?</label><textarea id="n_lancamento"></textarea></div>
+        <div class="field"><label>Teve campanha, promoção ou parceria?</label><textarea id="n_campanha"></textarea></div>
+        <div class="field"><label>Teve instabilidade, bug ou indisponibilidade?</label><textarea id="n_instabilidade"></textarea></div>
+        <div class="field"><label>Mudou preço, taxa ou regra comercial?</label><textarea id="n_regra"></textarea></div>
+        <div class="field"><label>Outro fator relevante (sazonalidade, seller grande entrando/saindo, concorrência...)</label><textarea id="n_outro"></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" id="btnSaveNote">Salvar nota</button>
+        <span class="saved-msg" id="savedMsgNote">Salvo ✓</span>
+      </div>
+      <div class="notes-list" id="notesList"></div>
+    </div>
+  </details>
+</div>
+
+<script>
+(function(){
+  var STORAGE_KEY = 'bestfy_metricas_saude_v1';
+  var NOTES_KEY = 'bestfy_metricas_notas_v1';
+  var GATE_KEY = 'bestfy_metricas_gate_v1';
+  var PASSWORD = 'metricasProduto@26';
+
+  var seedDatesISO = ["2026-03-04","2026-03-11","2026-03-18","2026-03-25","2026-04-01","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-06","2026-05-13","2026-05-20","2026-05-27","2026-06-03","2026-06-10","2026-06-17","2026-06-24","2026-07-01","2026-07-08","2026-07-15"];
+
+  var seedData = {
+    totalSellers:  [76,80,87,95,98,112,122,177,202,222,243,259,273,285,298,314,333,350,374,377],
+    novosSellers:  [2,4,7,8,3,14,10,55,25,20,21,16,14,12,13,16,19,17,24,3],
+    completaram:   [2,2,5,6,3,11,4,22,5,8,7,5,11,6,6,7,10,12,14,1],
+
+    ativos:        [2,3,2,3,3,6,5,6,8,7,5,5,7,5,5,7,6,5,7,2],
+    churn:         [8,8,8,9,12,11,13,15,20,20,19,26,25,28,31,31,37,38,38,48],
+    nuncaVenderam: [66,69,75,81,82,94,103,154,177,196,215,229,239,248,259,273,289,306,327,329],
+
+    receita:       [87269.39,79990.24,69268.67,82937.65,125781.71,118028.60,94942.64,83261.01,75734.93,108104.35,72674.59,54070.85,94592.72,114841.72,77475.95,67587.52,51343.90,72328.93,84037.49,11000.94],
+    ticket:        [43634.69,26663.41,17317.16,13822.94,20963.61,14753.57,13563.23,7569.18,8414.99,12011.59,7267.45,6007.87,7276.36,11484.17,6456.32,4827.68,3667.42,9041.11,7639.77,1571.56],
+    ltv:           [34779.49,38889.56,41421.15,41427.96,44110.82,45766.77,48354.97,43565.45,43109.61,45609.41,44947.12,43753.00,41387.73,41135.80,40660.68,40660.68,39055.27,40699.11,39883.33,39287.49],
+    tempoMedio:    [1.3,1.4,1.5,1.5,1.6,1.6,1.7,1.6,1.7,1.9,2.0,2.1,2.1,2.1,2.2,2.3,2.4,2.6,2.7,2.9]
+  };
+
+  var METRIC_KEYS = ['totalSellers','novosSellers','completaram','ativos','churn','nuncaVenderam','receita','ticket','ltv','tempoMedio'];
+
+  function safeGet(key){
+    try { return localStorage.getItem(key); } catch(e){ return null; }
+  }
+  function safeSet(key, val){
+    try { localStorage.setItem(key, val); return true; } catch(e){ return false; }
+  }
+
+  function loadState(){
+    var raw = safeGet(STORAGE_KEY);
+    if(raw){
+      try { return JSON.parse(raw); } catch(e){}
+    }
+    var seed = { dates: seedDatesISO.slice(), data: JSON.parse(JSON.stringify(seedData)) };
+    safeSet(STORAGE_KEY, JSON.stringify(seed));
+    return seed;
+  }
+  function saveState(state){ safeSet(STORAGE_KEY, JSON.stringify(state)); }
+
+  function loadNotes(){
+    var raw = safeGet(NOTES_KEY);
+    if(raw){ try { return JSON.parse(raw); } catch(e){} }
+    return [];
+  }
+  function saveNotes(notes){ safeSet(NOTES_KEY, JSON.stringify(notes)); }
+
+  var state = loadState();
+  var notes = loadNotes();
+
+  function displayDate(iso){
+    var p = iso.split('-');
+    return p[2] + '/' + p[1];
+  }
+
+  function noteSummary(note){
+    var parts = [
+      note.lancamento && ('Lançamento: ' + note.lancamento),
+      note.campanha && ('Campanha: ' + note.campanha),
+      note.instabilidade && ('Instabilidade: ' + note.instabilidade),
+      note.regra && ('Mudança comercial: ' + note.regra),
+      note.outro && ('Outro: ' + note.outro)
+    ].filter(Boolean);
+    var s = parts.join(' · ');
+    return s.length > 90 ? s.slice(0,87) + '...' : s;
+  }
+
+  function notesByISO(){
+    var map = {};
+    notes.forEach(function(n){ map[n.date] = n; });
+    return map;
+  }
+
+  function derive(state){
+    var n = state.dates.length;
+    var incompleto = [], taxaConclusao = [];
+    for(var i=0;i<n;i++){
+      var novos = state.data.novosSellers[i], comp = state.data.completaram[i];
+      incompleto.push(novos - comp);
+      taxaConclusao.push(novos > 0 ? (comp/novos*100) : 0);
+    }
+    return { incompleto: incompleto, taxaConclusao: taxaConclusao };
+  }
+
+  function fmt(v, unit){
+    if(unit==='R$') return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(unit==='%') return v.toFixed(1) + '%';
+    if(unit===' meses') return v.toFixed(1) + ' meses';
+    return Math.round(v).toLocaleString('pt-BR');
+  }
+
+  function svgEl(tag, attrs){
+    var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for(var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+
+  function renderChart(container, series, labels, datesISO, notesMap, opts){
+    opts = opts || {};
+    var unit = opts.unit || '';
+    var type = opts.type || 'line';
+    var W = 600, H = 150, padL = 4, padR = 4, padT = 10, padB = 18;
+    var innerW = W - padL - padR, innerH = H - padT - padB;
+    var min = Math.min.apply(null, series), max = Math.max.apply(null, series);
+    if(min === max){ min -= 1; max += 1; }
+    var pad = (max-min)*0.08;
+    min -= pad; max += pad;
+
+    var n = series.length;
+    var span = max - min;
+    var xFor = function(i){ return n===1 ? padL+innerW/2 : padL + (i/(n-1)) * innerW; };
+    var yFor = function(v){ return padT + innerH - ((v-min)/span) * innerH; };
+
+    var box = document.createElement('div');
+    box.className = 'chart-box';
+    var svg = svgEl('svg', {viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio:'none'});
+
+    [0,0.5,1].forEach(function(f){
+      var y = padT + innerH*f;
+      svg.appendChild(svgEl('line', {x1:padL, x2:W-padR, y1:y, y2:y, stroke:'var(--grid)', 'stroke-width':1, 'vector-effect':'non-scaling-stroke'}));
+    });
+
+    if(type === 'bar'){
+      var bw = innerW/n * 0.6;
+      series.forEach(function(v,i){
+        var x = xFor(i) - bw/2;
+        var y = yFor(v);
+        svg.appendChild(svgEl('rect', {x:x, y:y, width:bw, height:(padT+innerH-y), rx:2, fill:'var(--series-1)'}));
+      });
+    } else {
+      var d = series.map(function(v,i){ return (i===0?'M':'L') + xFor(i).toFixed(2) + ',' + yFor(v).toFixed(2); }).join(' ');
+      var areaD = d + ' L ' + xFor(n-1).toFixed(2) + ',' + (padT+innerH).toFixed(2) + ' L ' + xFor(0).toFixed(2) + ',' + (padT+innerH).toFixed(2) + ' Z';
+      svg.appendChild(svgEl('path', {d: areaD, fill:'var(--series-1-fill)', stroke:'none'}));
+      svg.appendChild(svgEl('path', {d: d, fill:'none', stroke:'var(--series-1)', 'stroke-width':2, 'vector-effect':'non-scaling-stroke', 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+      svg.appendChild(svgEl('circle', {cx:xFor(n-1), cy:yFor(series[n-1]), r:3.2, fill:'var(--series-1)'}));
+    }
+
+    [0, Math.floor((n-1)/2), n-1].forEach(function(i){
+      var t = svgEl('text', {x:xFor(i), y:H-4, class:'tick', 'text-anchor': i===0?'start':(i===n-1?'end':'middle')});
+      t.textContent = labels[i];
+      svg.appendChild(t);
+    });
+
+    // marca as semanas que têm nota registrada
+    datesISO.forEach(function(iso, i){
+      if(notesMap[iso]){
+        svg.appendChild(svgEl('circle', {cx:xFor(i), cy:yFor(series[i]), r:5.5, fill:'none', stroke:'var(--warn-border)', 'stroke-width':1.8, 'vector-effect':'non-scaling-stroke'}));
+      }
+    });
+
+    box.appendChild(svg);
+
+    var hoverLine = svgEl('line', {x1:0,x2:0,y1:padT,y2:padT+innerH, stroke:'var(--axis)', 'stroke-width':1, opacity:0});
+    svg.appendChild(hoverLine);
+    var hoverDot = svgEl('circle', {r:3.6, fill:'var(--series-1)', stroke:'var(--surface-1)', 'stroke-width':1.5, opacity:0});
+    svg.appendChild(hoverDot);
+
+    var tip = document.createElement('div');
+    tip.className = 'tooltip';
+    box.appendChild(tip);
+
+    box.addEventListener('mousemove', function(e){
+      var rect = svg.getBoundingClientRect();
+      var relX = (e.clientX - rect.left) / rect.width * W;
+      var i = n===1 ? 0 : Math.round((relX - padL) / innerW * (n-1));
+      if(i < 0) i = 0; if(i > n-1) i = n-1;
+      var x = xFor(i), y = yFor(series[i]);
+      hoverLine.setAttribute('x1', x); hoverLine.setAttribute('x2', x); hoverLine.setAttribute('opacity', 1);
+      hoverDot.setAttribute('cx', x); hoverDot.setAttribute('cy', y); hoverDot.setAttribute('opacity', 1);
+      var note = notesMap[datesISO[i]];
+      tip.textContent = labels[i] + ': ' + fmt(series[i], unit) + (note ? ' — 📝 ' + noteSummary(note) : '');
+      var pxRatio = rect.width / W;
+      tip.style.left = (x*pxRatio) + 'px';
+      tip.style.top = (y * (rect.height/H)) + 'px';
+      tip.classList.add('show');
+    });
+    box.addEventListener('mouseleave', function(){
+      hoverLine.setAttribute('opacity',0);
+      hoverDot.setAttribute('opacity',0);
+      tip.classList.remove('show');
+    });
+
+    container.appendChild(box);
+  }
+
+  function card(parent, label, series, labels, datesISO, notesMap, opts){
+    opts = opts || {};
+    var c = document.createElement('div');
+    c.className = 'card';
+    var ct = document.createElement('div');
+    ct.className = 'ct';
+    var t = document.createElement('div'); t.className='t'; t.textContent = label;
+    var v = document.createElement('div'); v.className='v'; v.textContent = fmt(series[series.length-1], opts.unit||'');
+    ct.appendChild(t); ct.appendChild(v);
+    c.appendChild(ct);
+    renderChart(c, series, labels, datesISO, notesMap, opts);
+    parent.appendChild(c);
+  }
+
+  function kpi(parent, label, series, opts){
+    opts = opts || {};
+    var last = series[series.length-1], prev = series.length>1 ? series[series.length-2] : last;
+    var el = document.createElement('div');
+    el.className = 'kpi';
+    var lbl = document.createElement('div'); lbl.className='lbl'; lbl.textContent = label;
+    var val = document.createElement('div'); val.className='val'; val.textContent = fmt(last, opts.unit||'');
+    var delta = document.createElement('div');
+    var diff = last - prev;
+    var pctTxt;
+    var cls = 'neutral';
+    if(opts.unit === '%' || opts.unit === ' meses'){
+      pctTxt = (diff>=0?'+':'') + diff.toFixed(1) + (opts.unit==='%' ? ' pp' : ' meses');
+    } else {
+      var pct = prev !== 0 ? (diff/prev*100) : 0;
+      pctTxt = (pct>=0?'+':'') + pct.toFixed(1) + '%';
+    }
+    if(opts.good){
+      var isGood = opts.good === 'up' ? diff > 0 : diff < 0;
+      var isBad = opts.good === 'up' ? diff < 0 : diff > 0;
+      cls = isGood ? 'good' : (isBad ? 'bad' : 'neutral');
+    }
+    var arrow = diff > 0 ? '▲ ' : (diff < 0 ? '▼ ' : '– ');
+    delta.className = 'delta ' + cls;
+    delta.textContent = arrow + pctTxt + ' vs. semana anterior';
+    el.appendChild(lbl); el.appendChild(val); el.appendChild(delta);
+    parent.appendChild(el);
+  }
+
+  function clear(el){ while(el.firstChild) el.removeChild(el.firstChild); }
+
+  function renderAll(){
+    var d = derive(state);
+    var labels = state.dates.map(displayDate);
+    var sd = state.data;
+    var datesISO = state.dates;
+    var notesMap = notesByISO();
+
+    var kpiRow = document.getElementById('kpiRow'); clear(kpiRow);
+    kpi(kpiRow, 'Total de sellers na base', sd.totalSellers, {good:'up'});
+    kpi(kpiRow, 'Taxa de conclusão do cadastro', d.taxaConclusao, {unit:'%', good:'up'});
+    kpi(kpiRow, 'Sellers ativos (≥ R$ 1.000)', sd.ativos, {good:'up'});
+    kpi(kpiRow, 'Sellers em churn (>3 dias)', sd.churn, {good:'down'});
+    kpi(kpiRow, 'Ticket médio por seller', sd.ticket, {unit:'R$', good:'up'});
+    kpi(kpiRow, 'LTV médio por seller', sd.ltv, {unit:'R$', good:'up'});
+    kpi(kpiRow, 'Tempo médio ativo', sd.tempoMedio, {unit:' meses', good:'up'});
+
+    var g1 = document.getElementById('grp1'); clear(g1);
+    card(g1, 'Total de sellers na base', sd.totalSellers, labels, datesISO, notesMap, {type:'line'});
+    card(g1, 'Novos sellers por semana', sd.novosSellers, labels, datesISO, notesMap, {type:'bar'});
+    card(g1, 'Taxa de conclusão do cadastro', d.taxaConclusao, labels, datesISO, notesMap, {type:'line', unit:'%'});
+
+    var g2 = document.getElementById('grp2'); clear(g2);
+    card(g2, 'Sellers ativos (≥ R$ 1.000)', sd.ativos, labels, datesISO, notesMap, {type:'line'});
+    card(g2, 'Sellers em churn (>3 dias sem venda)', sd.churn, labels, datesISO, notesMap, {type:'line'});
+    card(g2, 'Sellers que nunca venderam', sd.nuncaVenderam, labels, datesISO, notesMap, {type:'line'});
+
+    var g3 = document.getElementById('grp3'); clear(g3);
+    card(g3, 'Receita total dos sellers', sd.receita, labels, datesISO, notesMap, {type:'line', unit:'R$'});
+    card(g3, 'Ticket médio por seller', sd.ticket, labels, datesISO, notesMap, {type:'line', unit:'R$'});
+    card(g3, 'LTV médio por seller', sd.ltv, labels, datesISO, notesMap, {type:'line', unit:'R$'});
+    card(g3, 'Tempo médio ativo', sd.tempoMedio, labels, datesISO, notesMap, {type:'line', unit:' meses'});
+  }
+
+  function renderNotes(){
+    var list = document.getElementById('notesList');
+    clear(list);
+    if(!notes.length){
+      var e = document.createElement('div'); e.className='empty-note';
+      e.textContent = 'Nenhuma nota registrada ainda.';
+      list.appendChild(e);
+      return;
+    }
+    var sorted = notes.slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+    sorted.forEach(function(n){
+      var c = document.createElement('div'); c.className = 'note-card';
+      var nd = document.createElement('div'); nd.className='nd'; nd.textContent = displayDate(n.date);
+      c.appendChild(nd);
+      var fields = [
+        ['Lançamento', n.lancamento],
+        ['Campanha/promo/parceria', n.campanha],
+        ['Instabilidade/bug', n.instabilidade],
+        ['Mudança comercial', n.regra],
+        ['Outro', n.outro]
+      ];
+      fields.forEach(function(f){
+        if(f[1]){
+          var p = document.createElement('div'); p.className='ni';
+          p.innerHTML = '<b>' + f[0] + ':</b> ' + f[1].replace(/</g,'&lt;');
+          c.appendChild(p);
+        }
+      });
+      list.appendChild(c);
+    });
+  }
+
+  function upsertWeek(dateISO, values){
+    var idx = state.dates.indexOf(dateISO);
+    if(idx === -1){
+      state.dates.push(dateISO);
+      idx = state.dates.length - 1;
+      METRIC_KEYS.forEach(function(k){ state.data[k].push(0); });
+    }
+    METRIC_KEYS.forEach(function(k){ state.data[k][idx] = values[k]; });
+
+    var order = state.dates.map(function(_,i){return i;}).sort(function(a,b){
+      return state.dates[a] < state.dates[b] ? -1 : (state.dates[a] > state.dates[b] ? 1 : 0);
+    });
+    var newDates = order.map(function(i){ return state.dates[i]; });
+    var newData = {};
+    METRIC_KEYS.forEach(function(k){ newData[k] = order.map(function(i){ return state.data[k][i]; }); });
+    state.dates = newDates; state.data = newData;
+
+    saveState(state);
+  }
+
+  document.getElementById('btnSaveWeek').addEventListener('click', function(){
+    var dateVal = document.getElementById('f_date').value;
+    if(!dateVal){ alert('Escolha a data da semana.'); return; }
+    var get = function(id){ var v = document.getElementById(id).value; return v === '' ? 0 : parseFloat(v); };
+    var values = {
+      totalSellers: get('f_totalSellers'),
+      novosSellers: get('f_novosSellers'),
+      completaram: get('f_completaram'),
+      ativos: get('f_ativos'),
+      churn: get('f_churn'),
+      nuncaVenderam: get('f_nuncaVenderam'),
+      receita: get('f_receita'),
+      ticket: get('f_ticket'),
+      ltv: get('f_ltv'),
+      tempoMedio: get('f_tempoMedio')
+    };
+    upsertWeek(dateVal, values);
+    renderAll();
+    var msg = document.getElementById('savedMsgWeek');
+    msg.classList.add('show');
+    setTimeout(function(){ msg.classList.remove('show'); }, 4000);
+  });
+
+  document.getElementById('btnSaveNote').addEventListener('click', function(){
+    var dateVal = document.getElementById('n_date').value;
+    if(!dateVal){ alert('Escolha a data da semana.'); return; }
+    var entry = {
+      date: dateVal,
+      lancamento: document.getElementById('n_lancamento').value.trim(),
+      campanha: document.getElementById('n_campanha').value.trim(),
+      instabilidade: document.getElementById('n_instabilidade').value.trim(),
+      regra: document.getElementById('n_regra').value.trim(),
+      outro: document.getElementById('n_outro').value.trim()
+    };
+    var idx = notes.findIndex(function(n){ return n.date === dateVal; });
+    if(idx === -1) notes.push(entry); else notes[idx] = entry;
+    saveNotes(notes);
+    renderNotes();
+    renderAll();
+    ['n_lancamento','n_campanha','n_instabilidade','n_regra','n_outro'].forEach(function(id){
+      document.getElementById(id).value = '';
+    });
+    var msg = document.getElementById('savedMsgNote');
+    msg.classList.add('show');
+    setTimeout(function(){ msg.classList.remove('show'); }, 2000);
+  });
+
+  document.getElementById('btnExport').addEventListener('click', function(){
+    var payload = JSON.stringify({ state: state, notes: notes }, null, 2);
+    var blob = new Blob([payload], {type:'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'metricas-saude-plataforma-backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('btnImport').addEventListener('click', function(){
+    document.getElementById('fileImport').click();
+  });
+  document.getElementById('fileImport').addEventListener('change', function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var parsed = JSON.parse(reader.result);
+        if(parsed.state && parsed.state.dates && parsed.state.data){
+          state = parsed.state;
+          saveState(state);
+        }
+        if(parsed.notes){
+          notes = parsed.notes;
+          saveNotes(notes);
+        }
+        renderAll();
+        renderNotes();
+        alert('Backup importado com sucesso.');
+      } catch(err){
+        alert('Arquivo inválido — não foi possível importar.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  function unlock(){
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('content').style.display = '';
+    renderAll();
+    renderNotes();
+  }
+
+  function tryUnlock(){
+    var pw = document.getElementById('gatePw').value;
+    if(pw === PASSWORD){
+      safeSet(GATE_KEY, '1');
+      unlock();
+    } else {
+      document.getElementById('gateErr').textContent = 'Senha incorreta.';
+    }
+  }
+
+  document.getElementById('gateBtn').addEventListener('click', tryUnlock);
+  document.getElementById('gatePw').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') tryUnlock();
+  });
+
+  if(safeGet(GATE_KEY) === '1'){
+    unlock();
+  } else {
+    document.getElementById('gatePw').focus();
+  }
+})();
+</script>
+</div>
